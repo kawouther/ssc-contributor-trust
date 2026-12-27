@@ -1,0 +1,68 @@
+name: Reproduce results
+
+# Runs the whole replication package on GitHub's servers and keeps every
+# table, figure and raw result as a downloadable artifact.
+# Start it by hand: Actions tab -> "Reproduce results" -> "Run workflow".
+on:
+  workflow_dispatch:
+    inputs:
+      gas:
+        description: "Also re-measure gas costs (slower; needs solc and execution-specs)"
+        type: boolean
+        default: false
+
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out this repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Python packages
+        run: pip install matplotlib pandas
+
+      - name: Clone the eight analysed repositories
+        run: |
+          mkdir -p /tmp/repos && cd /tmp/repos
+          for r in tukaani-project/xz dominictarr/event-stream madler/zlib lz4/lz4 \
+                   libarchive/libarchive expressjs/express curl/curl facebook/zstd; do
+            git clone --quiet https://github.com/$r.git
+          done
+
+      - name: Install solc 0.8.28 and the Ethereum execution specification
+        if: ${{ inputs.gas }}
+        run: |
+          mkdir -p /tmp/dl && cd /tmp/dl
+          curl -sSL -o solc https://github.com/ethereum/solidity/releases/download/v0.8.28/solc-static-linux
+          chmod +x solc && sudo mv solc /usr/local/bin/solc
+          solc --version
+          git clone --quiet https://github.com/ethereum/execution-specs
+          git clone --quiet https://github.com/ethereum/ethereum-types
+          git clone --quiet https://github.com/ethereum/ethereum-rlp
+
+      - name: Run everything (extraction, experiments, replays, tables, figures)
+        env:
+          REPOS_DIR: /tmp/repos
+          EVM_DEPS: /tmp/dl
+        run: |
+          if [ "${{ inputs.gas }}" = "true" ]; then
+            python3 run_all.py
+          else
+            python3 run_all.py --skip-gas
+          fi
+
+      - name: Keep the results
+        uses: actions/upload-artifact@v4
+        with:
+          name: reproduced-results
+          path: |
+            results/
+            data/
+            paper/tables/
+            paper/figures/
