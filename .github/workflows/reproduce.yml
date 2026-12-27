@@ -71,7 +71,7 @@ jobs:
           if git diff --quiet -- data results; then
             echo "Identical to the results published in the repository."
           else
-            echo "::warning::Some results differ from the published ones:"; git diff --stat -- data results
+            echo "::warning::Some files differ from the published ones:"; git diff --stat -- data results; git diff -U0 --word-diff -- data results | cut -c1-600 | head -40
           fi
 
       - name: Keep the results
