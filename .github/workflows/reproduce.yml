@@ -22,18 +22,27 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.12"
 
       - name: Install Python packages
         run: pip install matplotlib pandas
 
-      - name: Clone the eight analysed repositories
+      - name: Clone the eight analysed repositories at the commits used in the paper
         run: |
           mkdir -p /tmp/repos && cd /tmp/repos
           for r in tukaani-project/xz dominictarr/event-stream madler/zlib lz4/lz4 \
                    libarchive/libarchive expressjs/express curl/curl facebook/zstd; do
             git clone --quiet https://github.com/$r.git
           done
+          # The projects keep receiving commits; check out the exact state analysed in the paper
+          # (data/repo_commits.json), so the extraction gives the same data and the same numbers.
+          python3 - <<'PY'
+          import json, subprocess
+          pins = json.load(open("${{ github.workspace }}/data/repo_commits.json"))
+          for repo, sha in pins.items():
+              subprocess.run(["git", "-C", f"/tmp/repos/{repo}", "checkout", "--quiet", sha], check=True)
+              print(repo, sha)
+          PY
 
       - name: Install solc 0.8.28 and the Ethereum execution specification
         if: ${{ inputs.gas }}
@@ -57,7 +66,16 @@ jobs:
             python3 run_all.py --skip-gas
           fi
 
+      - name: Check that the results match the published ones
+        run: |
+          if git diff --quiet -- data results; then
+            echo "Identical to the results published in the repository."
+          else
+            echo "::warning::Some results differ from the published ones:"; git diff --stat -- data results
+          fi
+
       - name: Keep the results
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: reproduced-results

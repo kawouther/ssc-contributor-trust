@@ -147,7 +147,8 @@ def t_sensitivity():
              "Param. & Value & Honest flagged (\\%) & Honest at L2 (\\%) & Long-con exp. & On-off exp. & Whitewash exp.\\\\", "\\midrule"]
     for r in res:
         v = f"\\textbf{{{r['value']}}}" if r["is_default"] else f"{r['value']}"
-        lines.append(f"\\texttt{{{r['param'].replace('_','\\_')}}} & {v} & {r['honest_fp_ever']*100:.1f} & {r['honest_frac_L2']*100:.1f} & "
+        pname = r['param'].replace('_', '\\_')
+        lines.append(f"\\texttt{{{pname}}} & {v} & {r['honest_fp_ever']*100:.1f} & {r['honest_frac_L2']*100:.1f} & "
                      f"{r['longcon_exposure']:.2f} & {r['onoff_exposure']:.2f} & {r['whitewash_exposure']:.2f}\\\\")
     lines += ["\\bottomrule", "\\end{tabular}", "\\end{table}"]
     write("tab_sensitivity", "\n".join(lines))

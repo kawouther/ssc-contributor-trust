@@ -31,6 +31,8 @@ mkdir -p /tmp/repos && cd /tmp/repos
 for r in tukaani-project/xz dominictarr/event-stream madler/zlib lz4/lz4 \
          libarchive/libarchive expressjs/express curl/curl facebook/zstd; do
   git clone https://github.com/$r.git; done
+# the projects keep changing: check out the exact commits analysed in the paper
+python3 -c "import json,subprocess; [subprocess.run(['git','-C',r,'checkout','-q',c],check=True) for r,c in json.load(open('<this folder>/data/repo_commits.json')).items()]"
 # 2. EVM measurement dependencies (only for the gas numbers)
 #    - solc 0.8.28 on PATH (https://github.com/ethereum/solc-bin, linux-amd64/)
 #    - git clone https://github.com/ethereum/execution-specs, ethereum-types, ethereum-rlp
@@ -41,7 +43,9 @@ cd <this folder> && python3 run_all.py              # ~4 minutes
 python3 run_all.py --skip-extract --skip-gas         # model/experiment changes only
 ```
 
-Results are deterministic (fixed seeds). Changing a parameter in `sim/config.py` and re-running
+Results are deterministic (fixed seeds). The GitHub Actions workflow "Reproduce results"
+(.github/workflows/reproduce.yml, Actions tab -> Run workflow) runs all of this on GitHub and
+checks that the regenerated data and results are identical to the published ones. Changing a parameter in `sim/config.py` and re-running
 regenerates every table and figure of the paper with the new values.
 
 ## Notes and limitations
