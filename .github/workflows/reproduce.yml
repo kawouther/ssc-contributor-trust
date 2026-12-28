@@ -74,6 +74,10 @@ jobs:
             echo "::warning::Some files differ from the published ones:"; git diff --stat -- data results; git diff -U0 --word-diff -- data results | cut -c1-600 | head -40
           fi
 
+      - name: Show the results on this page
+        if: always()
+        run: python3 sim/summary.py "$GITHUB_STEP_SUMMARY"
+
       - name: Keep the results
         if: always()
         uses: actions/upload-artifact@v4
