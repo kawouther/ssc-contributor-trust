@@ -68,10 +68,13 @@ jobs:
 
       - name: Check that the results match the published ones
         run: |
-          if git diff --quiet -- data results; then
-            echo "Identical to the results published in the repository."
+          # Compares every file in data/ and results/ with the committed version
+          # (ignores only the descriptive field n_files, which depends on the git version).
+          if python3 sim/compare_published.py; then
+            :
           else
-            echo "::warning::Some files differ from the published ones:"; git diff --stat -- data results; git diff -U0 --word-diff -- data results | cut -c1-600 | head -40
+            echo "::warning::Some files differ from the published ones"
+            git diff --stat -- data results | head -20
           fi
 
       - name: Show the results on this page

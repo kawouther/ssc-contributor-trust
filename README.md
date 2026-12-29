@@ -45,7 +45,7 @@ python3 run_all.py --skip-extract --skip-gas         # model/experiment changes 
 
 Results are deterministic (fixed seeds). The GitHub Actions workflow "Reproduce results"
 (.github/workflows/reproduce.yml, Actions tab -> Run workflow) runs all of this on GitHub and
-checks that the regenerated data and results are identical to the published ones. Changing a parameter in `sim/config.py` and re-running
+checks that the regenerated data and results are identical to the published ones. The check (`sim/compare_published.py`) ignores one descriptive field, `n_files` in `data/events_*.jsonl`: git's rename detection (50% similarity cut-off) can count a borderline delete+add pair as one file or two depending on the git version, and no model, table or figure uses the field. Changing a parameter in `sim/config.py` and re-running
 regenerates every table and figure of the paper with the new values.
 
 ## Notes and limitations
